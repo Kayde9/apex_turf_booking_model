@@ -1,0 +1,19 @@
+# Robots.txt for Apex Turf Lucknow
+# https://apexturf.in
+
+User-agent: *
+Allow: /
+Allow: /css/
+Allow: /js/
+Allow: /assets/
+
+# Disallow admin and sensitive areas
+Disallow: /admin.html
+Disallow: /init-slots.html
+Disallow: /*.md$
+
+# Sitemap location
+Sitemap: https://apexturf.in/sitemap.xml
+
+# Crawl-delay (optional, helps prevent server overload)
+Crawl-delay: 1

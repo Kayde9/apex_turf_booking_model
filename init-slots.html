@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Initialize Slots - Apex Turf</title>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            color: #10B981;
+            margin-bottom: 20px;
+        }
+
+        button {
+            background: #10B981;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 10px 5px;
+        }
+
+        button:hover {
+            background: #059669;
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            display: none;
+        }
+
+        .status.success {
+            background: #D1FAE5;
+            color: #065F46;
+            border: 1px solid #10B981;
+            display: block;
+        }
+
+        .status.error {
+            background: #FEE2E2;
+            color: #991B1B;
+            border: 1px solid #EF4444;
+            display: block;
+        }
+
+        .status.info {
+            background: #DBEAFE;
+            color: #1E40AF;
+            border: 1px solid #3B82F6;
+            display: block;
+        }
+
+        .log {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+        }
+
+        .log-item {
+            margin: 5px 0;
+            padding: 5px;
+        }
+
+        .log-item.success {
+            color: #059669;
+        }
+
+        .log-item.error {
+            color: #DC2626;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🏏 Apex Turf - Initialize Slots</h1>
+        <p>This tool will create time slots in your Firestore database for the next 30 days.</p>
+
+        <div>
+            <h3>Time Slots (5 AM - 12 AM):</h3>
+            <p>19 hourly slots will be created for each day, for both Cricket and Football.</p>
+            <ul>
+                <li>05:00-06:00 to 23:00-00:00</li>
+                <li>Sports: Cricket, Football</li>
+                <li>Days: Next 30 days</li>
+                <li>Total slots: 19 × 2 × 30 = <strong>1,140 slots</strong></li>
+            </ul>
+        </div>
+
+        <button id="initBtn" onclick="initializeAllSlots()">Initialize Slots</button>
+        <button onclick="window.location.href='index.html'">Back to Home</button>
+
+        <div id="status" class="status"></div>
+        <div id="log" class="log" style="display:none;"></div>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script>
+        const statusDiv = document.getElementById('status');
+        const logDiv = document.getElementById('log');
+        const initBtn = document.getElementById('initBtn');
+
+        function showStatus(message, type) {
+            statusDiv.className = `status ${type}`;
+            statusDiv.textContent = message;
+        }
+
+        function addLog(message, type = 'info') {
+            logDiv.style.display = 'block';
+            const logItem = document.createElement('div');
+            logItem.className = `log-item ${type}`;
+            logItem.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logDiv.appendChild(logItem);
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        async function initializeAllSlots() {
+            initBtn.disabled = true;
+            logDiv.innerHTML = '';
+            showStatus('Initializing slots... Please wait...', 'info');
+            addLog('Starting slot initialization...');
+
+            const timeSlots = [
+                '05:00-06:00', '06:00-07:00', '07:00-08:00', '08:00-09:00',
+                '09:00-10:00', '10:00-11:00', '11:00-12:00', '12:00-13:00',
+                '13:00-14:00', '14:00-15:00', '15:00-16:00', '16:00-17:00',
+                '17:00-18:00', '18:00-19:00', '19:00-20:00', '20:00-21:00',
+                '21:00-22:00', '22:00-23:00', '23:00-00:00'
+            ];
+
+            const sports = ['cricket', 'football'];
+            const maxDays = 30;
+
+            let successCount = 0;
+            let errorCount = 0;
+
+            try {
+                for (let dayOffset = 0; dayOffset < maxDays; dayOffset++) {
+                    const date = new Date();
+                    date.setDate(date.getDate() + dayOffset);
+                    const dateStr = date.toISOString().split('T')[0];
+
+                    addLog(`Processing ${dateStr}...`);
+
+                    for (const sport of sports) {
+                        for (const timeRange of timeSlots) {
+                            const slotId = `${dateStr}_${sport}_${timeRange}`;
+
+                            try {
+                                // Check if slot already exists
+                                const slotDoc = await db.collection('slots').doc(slotId).get();
+
+                                if (!slotDoc.exists) {
+                                    await db.collection('slots').doc(slotId).set({
+                                        date: dateStr,
+                                        sport: sport,
+                                        timeRange: timeRange,
+                                        status: 'available',
+                                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                                    });
+                                    successCount++;
+                                } else {
+                                    addLog(`Slot ${slotId} already exists, skipping...`, 'info');
+                                }
+                            } catch (error) {
+                                errorCount++;
+                                addLog(`Error creating ${slotId}: ${error.message}`, 'error');
+                            }
+                        }
+                    }
+
+                    addLog(`✓ Completed ${dateStr} (${successCount} slots created)`, 'success');
+                }
+
+                showStatus(`✅ Success! Created ${successCount} slots. ${errorCount > 0 ? `(${errorCount} errors)` : ''}`, 'success');
+                addLog(`\n🎉 COMPLETE! Total slots created: ${successCount}`, 'success');
+                addLog('You can now go back to the home page and book slots!', 'success');
+
+            } catch (error) {
+                showStatus(`❌ Error: ${error.message}`, 'error');
+                addLog(`Fatal error: ${error.message}`, 'error');
+            } finally {
+                initBtn.disabled = false;
+            }
+        }
+    </script>
+</body>
+
+</html>

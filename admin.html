@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Portal - Apex Turf Management</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="css/styles.css">
+
+    <style>
+        /* Admin Sidebar Styles */
+        .admin-sidebar {
+            width: 250px;
+            min-height: 100vh;
+            background: white;
+            border-right: 1px solid #e5e7eb;
+            position: fixed;
+            left: 0;
+            top: 0;
+            z-index: 40;
+        }
+
+        .admin-sidebar-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 20px;
+            color: #6b7280;
+            text-decoration: none;
+            transition: all 0.2s;
+            cursor: pointer;
+            border-left: 3px solid transparent;
+        }
+
+        .admin-sidebar-item:hover {
+            background: #f9fafb;
+            color: #059669;
+        }
+
+        .admin-sidebar-item.active {
+            background: #d1fae5;
+            color: #059669;
+            border-left-color: #059669;
+            font-weight: 600;
+        }
+
+        .admin-sidebar-item svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .admin-content {
+            margin-left: 250px;
+            min-height: 100vh;
+            background: #f9fafb;
+        }
+
+        .admin-header {
+            background: white;
+            border-bottom: 1px solid #e5e7eb;
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .slot-grid-item {
+            border: 2px solid #d1d5db;
+            border-radius: 8px;
+            padding: 16px;
+            text-align: center;
+            transition: all 0.2s;
+        }
+
+        .slot-grid-item.available {
+            border-color: #10b981;
+            background: #f0fdf4;
+        }
+
+        .slot-grid-item.booked {
+            border-color: #6b7280;
+            background: #f9fafb;
+        }
+
+        .slot-grid-item.blocked {
+            border-color: #ef4444;
+            background: #fef2f2;
+        }
+
+        @media (max-width: 768px) {
+            .admin-sidebar {
+                transform: translateX(-100%);
+            }
+
+            .admin-sidebar.mobile-open {
+                transform: translateX(0);
+            }
+
+            .admin-content {
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50">
+    <!-- Admin Sidebar -->
+    <div class="admin-sidebar" id="adminSidebar">
+        <!-- Logo -->
+        <div class="p-6 border-b border-gray-200">
+            <div class="flex items-center gap-3">
+                <img src="assets/apex-logo.png" alt="Apex Turf" class="w-10 h-10">
+                <div>
+                    <div class="font-bold text-gray-800">Apex Turf</div>
+                    <div class="text-xs text-gray-500">Jankipuram, Lucknow</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="py-4">
+            <div class="px-4 mb-2">
+                <div class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Apex Turf Management</div>
+            </div>
+
+            <a href="#" onclick="showAdminPage('overview'); return false;" class="admin-sidebar-item active"
+                id="nav-overview">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z">
+                    </path>
+                </svg>
+                <span>Overview</span>
+            </a>
+
+            <a href="#" onclick="showAdminPage('bookings'); return false;" class="admin-sidebar-item" id="nav-bookings">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2">
+                    </path>
+                </svg>
+                <span>Bookings</span>
+            </a>
+
+            <a href="#" onclick="showAdminPage('offline-booking'); return false;" class="admin-sidebar-item"
+                id="nav-offline-booking">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path>
+                </svg>
+                <span>Offline Booking</span>
+            </a>
+
+            <a href="#" onclick="showAdminPage('pricing'); return false;" class="admin-sidebar-item" id="nav-pricing">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z">
+                    </path>
+                </svg>
+                <span>Pricing</span>
+            </a>
+
+            <a href="#" onclick="showAdminPage('slot-management'); return false;" class="admin-sidebar-item"
+                id="nav-slot-management">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <span>Slot Management</span>
+            </a>
+
+            <a href="#" onclick="showAdminPage('settings'); return false;" class="admin-sidebar-item" id="nav-settings">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z">
+                    </path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                </svg>
+                <span>Settings</span>
+            </a>
+        </nav>
+
+        <!-- Logout -->
+        <div class="absolute bottom-0 left-0 right-0 p-4 border-t border-gray-200">
+            <button onclick="adminLogout()" class="admin-sidebar-item w-full text-red-600 hover:bg-red-50">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1">
+                    </path>
+                </svg>
+                <span>Logout</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="admin-content">
+        <!-- Header -->
+        <div class="admin-header">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-800" id="pageTitle">Overview</h1>
+                <p class="text-sm text-gray-500" id="pageSubtitle">Dashboard and statistics</p>
+            </div>
+            <div class="flex items-center gap-4">
+                <!-- Session Status Indicator -->
+                <div class="flex items-center gap-2 px-3 py-1 bg-green-50 rounded-full">
+                    <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                    <span class="text-xs text-green-700 font-medium">Secure Session</span>
+                </div>
+
+                <div class="text-right">
+                    <div class="text-sm font-semibold text-gray-800" id="adminName">Admin</div>
+                    <div class="text-xs text-gray-500" id="adminEmail">admin@apexturf.com</div>
+                </div>
+                <div class="w-10 h-10 bg-green-600 rounded-full flex items-center justify-center text-white font-bold">
+                    A
+                </div>
+            </div>
+        </div>
+
+        <!-- Page Content -->
+        <div class="p-8" id="adminPageContent">
+            <!-- Content will be loaded here -->
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/config.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/services.js"></script>
+    <script src="js/components.js"></script>
+    <script src="js/admin-portal.js"></script>
+</body>
+
+</html>
